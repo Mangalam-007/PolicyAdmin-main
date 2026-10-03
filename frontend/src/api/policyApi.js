@@ -16,8 +16,18 @@ async function parseResponse(response) {
   return data
 }
 
-export async function listPolicies() {
-  const response = await fetch(BASE_URL)
+export async function listPolicies(filters = {}, { signal } = {}) {
+  const params = new URLSearchParams()
+  for (const field of ['name', 'email', 'policyNumber', 'sort']) {
+    const value = filters[field]
+    if (typeof value === 'string' && value.trim()) {
+      params.set(field, value.trim())
+    }
+  }
+
+  const query = params.toString()
+  const url = query ? `${BASE_URL}?${query}` : BASE_URL
+  const response = signal ? await fetch(url, { signal }) : await fetch(url)
   return parseResponse(response)
 }
 

@@ -59,7 +59,7 @@ input, select { font-family: inherit; }
   font-size: 13px;
 }
 
-.shell { display: grid; grid-template-columns: 1fr 360px; flex: 1; min-height: 0; }
+.shell { display: grid; grid-template-columns: minmax(0, 1fr) 360px; flex: 1; min-height: 0; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
   .detail { border-left: none; border-top: 1px solid var(--border); }
@@ -69,6 +69,29 @@ input, select { font-family: inherit; }
 .list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .list-head h1 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-2); }
 .empty-hint { color: var(--text-3); font-size: 13px; }
+
+.policy-search { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.policy-search .field { margin-bottom: 0; }
+.search-field { min-width: 150px; }
+.search-value { flex: 1; min-width: 180px; }
+.policy-search .btn { min-height: 36px; }
+.sort-heading {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0; border: 0; background: none; color: var(--text-2);
+  font: inherit; text-transform: inherit; letter-spacing: inherit;
+}
+.sort-heading:hover { color: var(--accent-text); }
+button:focus-visible, .policy-search input:focus-visible, .policy-search select:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.list-error {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--danger-dim); color: var(--danger-text);
+  border: 1px solid var(--danger); border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;
+}
+.list-error p { margin: 0; }
+tbody tr.list-status { cursor: default; }
+tbody tr.list-status:hover { background: none; }
 
 .btn {
   border-radius: 6px; border: 1px solid var(--border-strong);

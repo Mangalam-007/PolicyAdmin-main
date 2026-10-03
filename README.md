@@ -87,3 +87,7 @@ Request/response body:
 `GET /api/policies?name=patel&email=acme.dev&policyNumber=POL-200` filters policies by customer name, email, and policy number. Each parameter is optional and uses case-insensitive partial matching. When multiple parameters are supplied, all must match. Leading and trailing whitespace is ignored; blank parameters are ignored. Omitting all parameters returns all policies; no matches returns `[]`. Search text is literal, including `%` and `_`.
 
 Add `sort=policyNumber,asc` or `sort=policyNumber,desc` to sort by policy number alphabetically in ascending or descending order. `sort=policyNumber` defaults to ascending. Sorting works with the search parameters, for example `GET /api/policies?email=acme.dev&sort=policyNumber,desc`. Omitting `sort` or providing a blank value keeps the existing list order. Unsupported sort fields or directions return `400 Bad Request`.
+
+In the policy list, select **Policy number**, **Customer name**, or **Email**, enter a value, and click **Search** (or press Enter). **Clear search** restores the full list while keeping the chosen sort order. Click the **Policy number** column heading to toggle ascending and descending order; its arrow shows the current direction. Searches and sorting are applied by the API and remain active after creating, updating, or deleting a policy.
+
+Run frontend API tests with `npm test` from `frontend/`, and verify the production bundle with `npm run build`.
