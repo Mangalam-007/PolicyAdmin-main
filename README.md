@@ -1,0 +1,83 @@
+# PolicyAdmin
+
+An insurance policy administration console used as the interview baseline for AI-assisted coding assignments. It ships with plain CRUD only - list, add, edit, delete a policy - so every candidate starts from the same known-good vertical slice before picking up an assignment.
+
+## Stack
+
+| Layer    | Tech                                   |
+|----------|-----------------------------------------|
+| Backend  | Java 21, Spring Boot 3, Maven, H2 (in-memory) |
+| Frontend | React 18, Vite                          |
+
+The frontend talks only to the relative path `/api`; Vite proxies that to the backend at `localhost:8080`, so nothing in the frontend needs to know the backend's host or port.
+
+## Project structure
+
+```
+PolicyAdmin/
+├── backend/                Spring Boot API (Java 21 / Maven)
+│   └── src/main/java/com/profilenexus/
+│       ├── policy/          entity, repository, service, controller, dto/
+│       ├── common/          shared exceptions + error response shape
+│       └── config/          CORS + startup data seeding
+├── frontend/                React + Vite app
+│   └── src/
+│       ├── api/              fetch wrapper for the policies API
+│       └── components/       PolicyList (left pane), PolicyDetail (right pane)
+├── assignments/              the 6 candidate assignment briefs
+├── scripts/                  convenience run scripts (macOS/Linux + Windows)
+└── local-setup.md            prerequisites and step-by-step run instructions
+```
+
+## What's already built
+
+- Full CRUD for insurance policies: list, create, edit, delete, backed by validation and uniqueness checks on policy number.
+- A split-view UI: policy list on the left, add/edit form on the right. Selecting a row loads it into the form; "+ Add policy" opens a blank one.
+- Consistent error responses (`ApiError`) for validation failures, missing records, and duplicate emails.
+- A handful of seeded policies on startup so the UI isn't empty on first run.
+- One integration test class (`PolicyControllerTest`) as a pattern to extend.
+
+## What's intentionally not built
+
+Each of these is a separate timed assignment under `assignments/`, so none of it is pre-built:
+
+1. [Search, sort & filter](assignments/assignment-1-search-sort-filter.md)
+2. [CSV import + preview](assignments/assignment-2-csv-import-preview.md)
+3. [Authentication + RBAC](assignments/assignment-3-authentication-rbac.md)
+4. [Soft delete + restore](assignments/assignment-4-soft-delete-restore.md)
+5. [Audit history](assignments/assignment-5-audit-history.md)
+6. [Health endpoint + structured logging](assignments/assignment-6-health-structured-logging.md)
+
+Each brief is self-contained: a story, what "done" looks like, constraints, and the deliverable expected. Candidates can be handed one, several, or all six depending on the interview's time budget.
+
+## Getting started
+
+See [local-setup.md](local-setup.md) for prerequisites and run instructions.
+
+## API reference (baseline)
+
+| Method | Path              | Description          |
+|--------|-------------------|-----------------------|
+| GET    | `/api/policies`      | List all policies        |
+| GET    | `/api/policies/{id}` | Get one policy           |
+| POST   | `/api/policies`      | Create a policy          |
+| PUT    | `/api/policies/{id}` | Update a policy          |
+| DELETE | `/api/policies/{id}` | Delete a policy          |
+
+Request/response body:
+
+```json
+{
+  "policyNumber": "POL-1024",
+  "customerName": "Jordan Ellis",
+  "email": "jordan.ellis@acme.dev",
+  "policyType": "AUTO",
+  "coverageAmount": 500000,
+  "premium": 1850,
+  "status": "ACTIVE",
+  "effectiveDate": "2024-01-01",
+  "renewalDate": "2025-01-01"
+}
+```
+
+`policyType` is one of `AUTO`, `HOME`, `LIFE`, `HEALTH`, `COMMERCIAL`; `status` is one of `ACTIVE`, `PENDING`, `RENEWAL_DUE`, `CANCELLED`, `CLAIMED`.

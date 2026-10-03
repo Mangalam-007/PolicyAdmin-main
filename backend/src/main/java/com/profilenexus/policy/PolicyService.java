@@ -1,0 +1,82 @@
+package com.profilenexus.policy;
+
+import com.profilenexus.common.DuplicatePolicyNumberException;
+import com.profilenexus.common.ResourceNotFoundException;
+import com.profilenexus.policy.dto.PolicyRequest;
+import com.profilenexus.policy.dto.PolicyResponse;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional
+public class PolicyService {
+
+    private final PolicyRepository policyRepository;
+
+    public PolicyService(PolicyRepository policyRepository) {
+        this.policyRepository = policyRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PolicyResponse> list() {
+        return policyRepository.findAll().stream()
+                .map(PolicyResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PolicyResponse get(Long id) {
+        return PolicyResponse.from(findOrThrow(id));
+    }
+
+    public PolicyResponse create(PolicyRequest request) {
+        if (policyRepository.existsByPolicyNumberIgnoreCase(request.getPolicyNumber())) {
+            throw new DuplicatePolicyNumberException("A policy with policy number " + request.getPolicyNumber() + " already exists");
+        }
+        Policy policy = new Policy(
+                request.getPolicyNumber(),
+                request.getCustomerName(),
+                request.getEmail(),
+                request.getPolicyType(),
+                request.getCoverageAmount(),
+                request.getPremium(),
+                request.getStatus(),
+                request.getEffectiveDate(),
+                request.getRenewalDate()
+        );
+        return PolicyResponse.from(policyRepository.save(policy));
+    }
+
+    public PolicyResponse update(Long id, PolicyRequest request) {
+        Policy policy = findOrThrow(id);
+
+        policyRepository.findByPolicyNumberIgnoreCase(request.getPolicyNumber())
+                .filter(existing -> !existing.getId().equals(id))
+                .ifPresent(existing -> {
+                    throw new DuplicatePolicyNumberException("A policy with policy number " + request.getPolicyNumber() + " already exists");
+                });
+
+        policy.setPolicyNumber(request.getPolicyNumber());
+        policy.setCustomerName(request.getCustomerName());
+        policy.setEmail(request.getEmail());
+        policy.setPolicyType(request.getPolicyType());
+        policy.setCoverageAmount(request.getCoverageAmount());
+        policy.setPremium(request.getPremium());
+        policy.setStatus(request.getStatus());
+        policy.setEffectiveDate(request.getEffectiveDate());
+        policy.setRenewalDate(request.getRenewalDate());
+        return PolicyResponse.from(policy);
+    }
+
+    public void delete(Long id) {
+        Policy policy = findOrThrow(id);
+        policyRepository.delete(policy);
+    }
+
+    private Policy findOrThrow(Long id) {
+        return policyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No policy found with id " + id));
+    }
+}
