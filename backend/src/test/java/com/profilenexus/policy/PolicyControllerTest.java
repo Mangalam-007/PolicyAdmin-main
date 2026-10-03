@@ -1,5 +1,6 @@
 package com.profilenexus.policy;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.profilenexus.policy.dto.PolicyRequest;
 import com.profilenexus.policy.dto.PolicyResponse;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Comparator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -93,6 +95,74 @@ class PolicyControllerTest {
         } else {
             assertThat(response.getBody()).extracting(PolicyResponse::getPolicyNumber).containsExactly(expected);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"policyNumber", "policyNumber,asc", "policyNumber,desc"})
+    void sortOrdersAllPoliciesByPolicyNumber(String sort) {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?sort={sort}"), PolicyResponse[].class, sort);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Comparator<String> order = sort.endsWith(",desc") ? Comparator.reverseOrder() : Comparator.naturalOrder();
+        assertThat(response.getBody()).extracting(PolicyResponse::getPolicyNumber)
+                .contains("POL-1001", "POL-2002", "POL-3003", "POL-4004")
+                .isSortedAccordingTo(order);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"policyNumber", "policyNumber,asc", "policyNumber,desc"})
+    void sortOrdersPoliciesMatchingAllSearchParameters(String sort) {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?name=ia&email=acme.dev&policyNumber=pol-&sort={sort}"),
+                PolicyResponse[].class, sort);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String[] expected = sort.endsWith(",desc")
+                ? new String[]{"POL-4004", "POL-3003"}
+                : new String[]{"POL-3003", "POL-4004"};
+        assertThat(response.getBody()).extracting(PolicyResponse::getPolicyNumber).containsExactly(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void blankSortPreservesUnsortedResults(String sort) {
+        PolicyResponse[] all = restTemplate.getForObject(url("/api/policies"), PolicyResponse[].class);
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?sort={sort}"), PolicyResponse[].class, sort);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).extracting(PolicyResponse::getId)
+                .containsExactly(java.util.Arrays.stream(all).map(PolicyResponse::getId).toArray(Long[]::new));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "name,asc|maya",
+            "policyNumber,up|no-such-policy",
+            "policyNumber,|maya",
+            "policyNumber,asc,desc|no-such-policy"
+    }, delimiter = '|')
+    void invalidSortReturnsUniformBadRequest(String sort, String name) {
+        ResponseEntity<JsonNode> response = restTemplate.getForEntity(
+                url("/api/policies?name={name}&sort={sort}"), JsonNode.class, name, sort);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        JsonNode error = response.getBody();
+        assertThat(error).isNotNull();
+        assertThat(error.path("status").asInt()).isEqualTo(400);
+        assertThat(error.path("error").asText()).isEqualTo("Bad Request");
+        assertThat(error.path("message").asText()).contains("policyNumber,asc", "policyNumber,desc");
+        assertThat(error.path("timestamp").asText()).isNotBlank();
+    }
+
+    @Test
+    void validSortWithNoMatchesReturnsEmptyList() {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?name=no-such-policy&sort=policyNumber,desc"), PolicyResponse[].class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEmpty();
     }
 
     @Test

@@ -85,3 +85,5 @@ Request/response body:
 ### Policy search
 
 `GET /api/policies?name=patel&email=acme.dev&policyNumber=POL-200` filters policies by customer name, email, and policy number. Each parameter is optional and uses case-insensitive partial matching. When multiple parameters are supplied, all must match. Leading and trailing whitespace is ignored; blank parameters are ignored. Omitting all parameters returns all policies; no matches returns `[]`. Search text is literal, including `%` and `_`.
+
+Add `sort=policyNumber,asc` or `sort=policyNumber,desc` to sort by policy number alphabetically in ascending or descending order. `sort=policyNumber` defaults to ascending. Sorting works with the search parameters, for example `GET /api/policies?email=acme.dev&sort=policyNumber,desc`. Omitting `sort` or providing a blank value keeps the existing list order. Unsupported sort fields or directions return `400 Bad Request`.

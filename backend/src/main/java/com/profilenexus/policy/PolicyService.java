@@ -1,9 +1,11 @@
 package com.profilenexus.policy;
 
 import com.profilenexus.common.DuplicatePolicyNumberException;
+import com.profilenexus.common.InvalidPolicySortException;
 import com.profilenexus.common.ResourceNotFoundException;
 import com.profilenexus.policy.dto.PolicyRequest;
 import com.profilenexus.policy.dto.PolicyResponse;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,13 +28,19 @@ public class PolicyService {
 
     @Transactional(readOnly = true)
     public List<PolicyResponse> list(String name, String email, String policyNumber) {
+        return list(name, email, policyNumber, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PolicyResponse> list(String name, String email, String policyNumber, String sort) {
+        Sort policySort = parseSort(sort);
         String nameTerm = normalizeSearch(name);
         String emailTerm = normalizeSearch(email);
         String policyNumberTerm = normalizeSearch(policyNumber);
         List<Policy> policies = nameTerm.isEmpty() && emailTerm.isEmpty() && policyNumberTerm.isEmpty()
-                ? policyRepository.findAll()
+                ? policyRepository.findAll(policySort)
                 : policyRepository.findByPolicyNumberContainingIgnoreCaseAndCustomerNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
-                        policyNumberTerm, nameTerm, emailTerm);
+                        policyNumberTerm, nameTerm, emailTerm, policySort);
         return policies.stream()
                 .map(PolicyResponse::from)
                 .toList();
@@ -40,6 +48,16 @@ public class PolicyService {
 
     private String normalizeSearch(String value) {
         return value == null ? "" : value.strip();
+    }
+
+    private Sort parseSort(String sort) {
+        return switch (normalizeSearch(sort)) {
+            case "" -> Sort.unsorted();
+            case "policyNumber", "policyNumber,asc" -> Sort.by(Sort.Direction.ASC, "policyNumber");
+            case "policyNumber,desc" -> Sort.by(Sort.Direction.DESC, "policyNumber");
+            default -> throw new InvalidPolicySortException(
+                    "sort must be 'policyNumber', 'policyNumber,asc', or 'policyNumber,desc'");
+        };
     }
 
     @Transactional(readOnly = true)

@@ -37,8 +37,9 @@ public class PolicyController {
     public List<PolicyResponse> list(
             @RequestParam(name = "name", required = false) String name,
             @RequestParam(name = "email", required = false) String email,
-            @RequestParam(name = "policyNumber", required = false) String policyNumber) {
-        return policyService.list(name, email, policyNumber);
+            @RequestParam(name = "policyNumber", required = false) String policyNumber,
+            @RequestParam(name = "sort", required = false) String sort) {
+        return policyService.list(name, email, policyNumber, sort);
     }
 
     @GetMapping("/{id}")
