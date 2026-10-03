@@ -1,7 +1,11 @@
 package com.profilenexus.policy;
 
 import com.profilenexus.policy.dto.PolicyRequest;
+import com.profilenexus.policy.dto.PolicyResponse;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -41,6 +45,54 @@ class PolicyControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"policyNumber, pol-100, POL-1001", "name, oKaFo, POL-1001", "email, PATEL@ACME, POL-2002", "name, '  Reyes  ', POL-3003"})
+    void searchMatchesEachField(String field, String search, String expectedPolicyNumber) {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?" + field + "={search}"), PolicyResponse[].class, search);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).extracting(PolicyResponse::getPolicyNumber)
+                .containsExactly(expectedPolicyNumber);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void blankSearchReturnsAllPolicies(String search) {
+        PolicyResponse[] all = restTemplate.getForObject(url("/api/policies"), PolicyResponse[].class);
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?name={search}&email={search}&policyNumber={search}"), PolicyResponse[].class, search, search, search);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).extracting(PolicyResponse::getId)
+                .containsExactlyInAnyOrder(java.util.Arrays.stream(all).map(PolicyResponse::getId).toArray(Long[]::new));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"name, no-such-policy", "email, %", "policyNumber, _", "name, %", "policyNumber, %", "name, _", "email, _", "email, Dev Patel"})
+    void unmatchedOrLiteralSearchReturnsEmptyList(String field, String search) {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?" + field + "={search}"), PolicyResponse[].class, search);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"maya, acme.dev, pol-100, POL-1001", "maya, patel, pol-100, NONE", "maya, acme.dev, pol-200, NONE"})
+    void combinedParametersMustAllMatch(String name, String email, String policyNumber, String expected) {
+        ResponseEntity<PolicyResponse[]> response = restTemplate.getForEntity(
+                url("/api/policies?name={name}&email={email}&policyNumber={policyNumber}"),
+                PolicyResponse[].class, name, email, policyNumber);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        if (expected.equals("NONE")) {
+            assertThat(response.getBody()).isEmpty();
+        } else {
+            assertThat(response.getBody()).extracting(PolicyResponse::getPolicyNumber).containsExactly(expected);
+        }
     }
 
     @Test

@@ -21,9 +21,25 @@ public class PolicyService {
 
     @Transactional(readOnly = true)
     public List<PolicyResponse> list() {
-        return policyRepository.findAll().stream()
+        return list(null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PolicyResponse> list(String name, String email, String policyNumber) {
+        String nameTerm = normalizeSearch(name);
+        String emailTerm = normalizeSearch(email);
+        String policyNumberTerm = normalizeSearch(policyNumber);
+        List<Policy> policies = nameTerm.isEmpty() && emailTerm.isEmpty() && policyNumberTerm.isEmpty()
+                ? policyRepository.findAll()
+                : policyRepository.findByPolicyNumberContainingIgnoreCaseAndCustomerNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
+                        policyNumberTerm, nameTerm, emailTerm);
+        return policies.stream()
                 .map(PolicyResponse::from)
                 .toList();
+    }
+
+    private String normalizeSearch(String value) {
+        return value == null ? "" : value.strip();
     }
 
     @Transactional(readOnly = true)

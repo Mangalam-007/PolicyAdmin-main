@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -33,8 +34,11 @@ public class PolicyController {
     }
 
     @GetMapping
-    public List<PolicyResponse> list() {
-        return policyService.list();
+    public List<PolicyResponse> list(
+            @RequestParam(name = "name", required = false) String name,
+            @RequestParam(name = "email", required = false) String email,
+            @RequestParam(name = "policyNumber", required = false) String policyNumber) {
+        return policyService.list(name, email, policyNumber);
     }
 
     @GetMapping("/{id}")

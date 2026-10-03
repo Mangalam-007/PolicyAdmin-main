@@ -81,3 +81,7 @@ Request/response body:
 ```
 
 `policyType` is one of `AUTO`, `HOME`, `LIFE`, `HEALTH`, `COMMERCIAL`; `status` is one of `ACTIVE`, `PENDING`, `RENEWAL_DUE`, `CANCELLED`, `CLAIMED`.
+
+### Policy search
+
+`GET /api/policies?name=patel&email=acme.dev&policyNumber=POL-200` filters policies by customer name, email, and policy number. Each parameter is optional and uses case-insensitive partial matching. When multiple parameters are supplied, all must match. Leading and trailing whitespace is ignored; blank parameters are ignored. Omitting all parameters returns all policies; no matches returns `[]`. Search text is literal, including `%` and `_`.
