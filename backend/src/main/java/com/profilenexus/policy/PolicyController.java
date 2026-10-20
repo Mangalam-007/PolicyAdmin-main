@@ -2,6 +2,7 @@ package com.profilenexus.policy;
 
 import com.profilenexus.policy.dto.PolicyRequest;
 import com.profilenexus.policy.dto.PolicyResponse;
+import com.profilenexus.policy.importing.PolicyImportService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +14,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -28,9 +32,17 @@ import java.util.List;
 public class PolicyController {
 
     private final PolicyService policyService;
+    private final PolicyImportService policyImportService;
 
-    public PolicyController(PolicyService policyService) {
+    public PolicyController(PolicyService policyService, PolicyImportService policyImportService) {
         this.policyService = policyService;
+        this.policyImportService = policyImportService;
+    }
+
+    @PostMapping(value = "/import/preview", consumes = "multipart/form-data")
+    public PolicyImportService.PreviewResponse previewImport(@RequestPart("file") MultipartFile file)
+            throws IOException {
+        return policyImportService.preview(file.getBytes());
     }
 
     @GetMapping

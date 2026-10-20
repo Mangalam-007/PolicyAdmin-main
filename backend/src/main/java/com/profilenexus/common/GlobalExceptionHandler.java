@@ -1,15 +1,43 @@
 package com.profilenexus.common;
 
+import com.profilenexus.policy.importing.InvalidPolicyCsvException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidPolicyCsvException.class)
+    public ResponseEntity<ApiError> handleInvalidCsv(InvalidPolicyCsvException ex) {
+        return ResponseEntity.badRequest().body(new ApiError(
+                400, "Bad Request", ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiError> handleMissingUpload(MissingServletRequestPartException ex) {
+        return ResponseEntity.badRequest().body(new ApiError(
+                400, "Bad Request", "Required multipart part '" + ex.getRequestPartName() + "' is missing", null));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleOversizedUpload(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(new ApiError(
+                413, "Payload Too Large", "Upload exceeds the configured size limit", null));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiError> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(new ApiError(
+                415, "Unsupported Media Type", ex.getMessage(), null));
+    }
 
     @ExceptionHandler(InvalidPolicySortException.class)
     public ResponseEntity<ApiError> handleInvalidPolicySort(InvalidPolicySortException ex) {

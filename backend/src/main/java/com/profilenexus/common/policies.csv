@@ -1,0 +1,2 @@
+policyNumber,customerName,email,policyType,coverageAmount,premium,status,effectiveDate,renewalDate
+IMPORT-001,Jane Smith,jane@example.com,AUTO,10000,100,ACTIVE,2026-01-01,2027-01-01
