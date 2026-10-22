@@ -1,10 +1,78 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { listPolicies } from './policyApi.js'
+import { listPolicies, previewPolicyImport, commitPolicyImport } from './policyApi.js'
 
 function mockPoliciesFetch(t, policies = []) {
   return t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(policies)))
 }
+
+test('previewPolicyImport uploads the file under the backend multipart field name', async (t) => {
+  const preview = { importId: 'preview-id', canImport: true, rows: [] }
+  const fetch = mockPoliciesFetch(t, preview)
+  const file = new File(['policyNumber,customerName\nPOL-1,Jane'], 'policies.csv', { type: 'text/csv' })
+  const controller = new AbortController()
+
+  assert.deepEqual(await previewPolicyImport(file, { signal: controller.signal }), preview)
+
+  const [url, options] = fetch.mock.calls[0].arguments
+  assert.equal(url, '/api/policies/import/preview')
+  assert.equal(options.method, 'POST')
+  assert.ok(options.body instanceof FormData)
+  assert.deepEqual([...options.body.keys()], ['file'])
+  assert.equal(options.body.get('file').name, 'policies.csv')
+  assert.equal(await options.body.get('file').text(), await file.text())
+  assert.equal(options.signal, controller.signal)
+  // The browser supplies Content-Type, including the multipart boundary.
+  assert.equal(options.headers, undefined)
+})
+
+test('commitPolicyImport sends only the saved import ID as JSON', async (t) => {
+  const result = { importId: 'preview-id', status: 'COMMITTED', imported: 2, failed: 0 }
+  const fetch = mockPoliciesFetch(t, result)
+
+  assert.deepEqual(await commitPolicyImport('preview-id'), result)
+
+  const [url, options] = fetch.mock.calls[0].arguments
+  assert.equal(url, '/api/policies/import/commit')
+  assert.equal(options.method, 'POST')
+  assert.equal(options.headers['Content-Type'], 'application/json')
+  assert.deepEqual(JSON.parse(options.body), { importId: 'preview-id' })
+})
+
+test('previewPolicyImport returns invalid row feedback without treating it as an HTTP error', async (t) => {
+  const preview = {
+    importId: 'preview-id', canImport: false,
+    rows: [{ rowNumber: 2, errors: [{ field: 'email', message: 'Invalid email' }] }]
+  }
+  mockPoliciesFetch(t, preview)
+
+  assert.deepEqual(await previewPolicyImport(new File(['bad'], 'policies.csv')), preview)
+})
+
+test('import functions preserve backend errors for display in the UI', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({
+    message: 'Import preview has expired', details: ['Preview the file again']
+  }), { status: 409 }))
+
+  for (const call of [
+    () => previewPolicyImport(new File(['csv'], 'policies.csv')),
+    () => commitPolicyImport('preview-id')
+  ]) {
+    await assert.rejects(call, (error) => {
+      assert.equal(error.status, 409)
+      assert.equal(error.message, 'Import preview has expired')
+      assert.deepEqual(error.details, ['Preview the file again'])
+      return true
+    })
+  }
+})
+
+test('previewPolicyImport propagates cancellation without replacing the error', async (t) => {
+  const aborted = new DOMException('Aborted', 'AbortError')
+  t.mock.method(globalThis, 'fetch', async () => { throw aborted })
+
+  await assert.rejects(previewPolicyImport(new File(['csv'], 'policies.csv')), (error) => error === aborted)
+})
 
 for (const [field, value] of [
   ['name', ' Patel '],

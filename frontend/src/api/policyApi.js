@@ -40,6 +40,27 @@ export async function createPolicy(payload) {
   return parseResponse(response)
 }
 
+export async function previewPolicyImport(file, { signal } = {}) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${BASE_URL}/import/preview`, {
+    method: 'POST',
+    body: formData,
+    signal
+  })
+  return parseResponse(response)
+}
+
+export async function commitPolicyImport(importId) {
+  const response = await fetch(`${BASE_URL}/import/commit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ importId })
+  })
+  return parseResponse(response)
+}
+
 export async function updatePolicy(id, payload) {
   const response = await fetch(`${BASE_URL}/${id}`, {
     method: 'PUT',

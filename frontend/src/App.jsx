@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import PolicyList from './components/PolicyList.jsx'
 import PolicyDetail from './components/PolicyDetail.jsx'
+import PolicyImport from './components/PolicyImport.jsx'
 import { listPolicies, createPolicy, updatePolicy, deletePolicy } from './api/policyApi.js'
 
 export default function App() {
@@ -120,6 +121,11 @@ export default function App() {
           {loading ? 'Loading…' : loadError ? 'Policies unavailable' : `${policies.length} ${policies.length === 1 ? 'policy' : 'policies'}${isFiltered ? ' found' : ''}`}
         </div>
       </div>
+
+      <details style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
+        <summary>Import policies from CSV</summary>
+        <PolicyImport onImported={() => refresh()} />
+      </details>
 
       <div className="shell">
         <PolicyList
