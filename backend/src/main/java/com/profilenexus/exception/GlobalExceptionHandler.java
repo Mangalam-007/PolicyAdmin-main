@@ -18,6 +18,12 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(PolicyDeletedException.class)
+    public ResponseEntity<ApiError> handleDeletedPolicy(PolicyDeletedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+                409, "Conflict", ex.getMessage(), null));
+    }
+
     @ExceptionHandler(CommitRejectedException.class)
     public ResponseEntity<ApiError> handleRejectedCommit(CommitRejectedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(

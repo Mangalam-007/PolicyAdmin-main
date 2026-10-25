@@ -63,6 +63,25 @@ public class PolicyController {
         return policyService.list(name, email, policyNumber, sort);
     }
 
+    @GetMapping("/deleted")
+    public List<PolicyResponse> listDeleted(
+            @RequestParam(name = "name", required = false) String name,
+            @RequestParam(name = "email", required = false) String email,
+            @RequestParam(name = "policyNumber", required = false) String policyNumber,
+            @RequestParam(name = "sort", required = false) String sort) {
+        return policyService.listDeleted(name, email, policyNumber, sort);
+    }
+
+    @GetMapping("/deleted/{id}")
+    public PolicyResponse getDeleted(@PathVariable Long id) {
+        return policyService.getDeleted(id);
+    }
+
+    @PutMapping("/{id}/restore")
+    public PolicyResponse restore(@PathVariable Long id) {
+        return policyService.restore(id);
+    }
+
     @GetMapping("/{id}")
     public PolicyResponse get(@PathVariable Long id) {
         return policyService.get(id);

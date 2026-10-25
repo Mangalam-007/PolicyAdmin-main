@@ -5,6 +5,7 @@ import com.profilenexus.dto.PolicyResponse;
 import com.profilenexus.entity.Policy;
 import com.profilenexus.exception.DuplicatePolicyNumberException;
 import com.profilenexus.exception.InvalidPolicySortException;
+import com.profilenexus.exception.PolicyDeletedException;
 import com.profilenexus.exception.ResourceNotFoundException;
 import com.profilenexus.repository.PolicyRepository;
 import java.util.List;
@@ -34,14 +35,24 @@ public class PolicyService {
 
     @Transactional(readOnly = true)
     public List<PolicyResponse> list(String name, String email, String policyNumber, String sort) {
+        return listByActiveState(true, name, email, policyNumber, sort);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PolicyResponse> listDeleted(String name, String email, String policyNumber, String sort) {
+        return listByActiveState(false, name, email, policyNumber, sort);
+    }
+
+    private List<PolicyResponse> listByActiveState(boolean isActive, String name, String email,
+                                                  String policyNumber, String sort) {
         Sort policySort = parseSort(sort);
         String nameTerm = normalizeSearch(name);
         String emailTerm = normalizeSearch(email);
         String policyNumberTerm = normalizeSearch(policyNumber);
         List<Policy> policies = nameTerm.isEmpty() && emailTerm.isEmpty() && policyNumberTerm.isEmpty()
-                ? policyRepository.findAll(policySort)
-                : policyRepository.findByPolicyNumberContainingIgnoreCaseAndCustomerNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
-                        policyNumberTerm, nameTerm, emailTerm, policySort);
+                ? policyRepository.findByIsActive(isActive, policySort)
+                : policyRepository.findByIsActiveAndPolicyNumberContainingIgnoreCaseAndCustomerNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
+                        isActive, policyNumberTerm, nameTerm, emailTerm, policySort);
         return policies.stream()
                 .map(PolicyResponse::from)
                 .toList();
@@ -63,7 +74,12 @@ public class PolicyService {
 
     @Transactional(readOnly = true)
     public PolicyResponse get(Long id) {
-        return PolicyResponse.from(findOrThrow(id));
+        return PolicyResponse.from(findByActiveStateOrThrow(id, true));
+    }
+
+    @Transactional(readOnly = true)
+    public PolicyResponse getDeleted(Long id) {
+        return PolicyResponse.from(findByActiveStateOrThrow(id, false));
     }
 
     public PolicyResponse create(PolicyRequest request) {
@@ -86,6 +102,9 @@ public class PolicyService {
 
     public PolicyResponse update(Long id, PolicyRequest request) {
         Policy policy = findOrThrow(id);
+        if (!policy.isActive()) {
+            throw new PolicyDeletedException(id);
+        }
 
         policyRepository.findByPolicyNumberIgnoreCase(request.getPolicyNumber())
                 .filter(existing -> !existing.getId().equals(id))
@@ -107,7 +126,19 @@ public class PolicyService {
 
     public void delete(Long id) {
         Policy policy = findOrThrow(id);
-        policyRepository.delete(policy);
+        policy.softDelete();
+    }
+
+    public PolicyResponse restore(Long id) {
+        Policy policy = findOrThrow(id);
+        policy.restore();
+        return PolicyResponse.from(policy);
+    }
+
+    private Policy findByActiveStateOrThrow(Long id, boolean isActive) {
+        return policyRepository.findByIdAndIsActive(id, isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("No "
+                        + (isActive ? "active" : "deleted") + " policy found with id " + id));
     }
 
     private Policy findOrThrow(Long id) {

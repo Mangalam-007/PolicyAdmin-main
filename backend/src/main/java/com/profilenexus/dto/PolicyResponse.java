@@ -11,6 +11,7 @@ public class PolicyResponse {
 
     private final Long id;
     private final String policyNumber;
+    private final boolean active;
     private final String customerName;
     private final String email;
     private final PolicyType policyType;
@@ -24,9 +25,11 @@ public class PolicyResponse {
 
     public PolicyResponse(Long id, String policyNumber, String customerName, String email, PolicyType policyType,
                        BigDecimal coverageAmount, BigDecimal premium, PolicyStatus status,
-                       LocalDate effectiveDate, LocalDate renewalDate, Instant createdAt, Instant updatedAt) {
+                       LocalDate effectiveDate, LocalDate renewalDate, Instant createdAt, Instant updatedAt,
+                       boolean active) {
         this.id = id;
         this.policyNumber = policyNumber;
+        this.active = active;
         this.customerName = customerName;
         this.email = email;
         this.policyType = policyType;
@@ -52,7 +55,8 @@ public class PolicyResponse {
                 policy.getEffectiveDate(),
                 policy.getRenewalDate(),
                 policy.getCreatedAt(),
-                policy.getUpdatedAt()
+                policy.getUpdatedAt(),
+                policy.isActive()
         );
     }
 
@@ -62,6 +66,10 @@ public class PolicyResponse {
 
     public String getPolicyNumber() {
         return policyNumber;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     public String getCustomerName() {
