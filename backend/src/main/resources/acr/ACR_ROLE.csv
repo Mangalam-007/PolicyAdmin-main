@@ -1,0 +1,5 @@
+acr_role_id,name,description
+Admin,ADMIN,Policy administrator
+Viewer,VIEWER,Read-only application user
+Policy - View,POLICY_VIEWER,View and search policies
+Policy - Update,POLICY_UPDATE,Create update delete and import policies

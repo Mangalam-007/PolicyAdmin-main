@@ -4,7 +4,7 @@
 
 ## Story
 
-As a product owner, I want the application to require sign-in and restrict sensitive actions to authorized roles, so policy data is no longer wide open to anyone who can reach the API.
+As a product owner, I want the applicat∏ion to require sign-in and restrict sensitive actions to authorized roles, so policy data is no longer wide open to anyone who can reach the API.
 
 ## What "done" looks like
 

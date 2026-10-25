@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "$#" -ne 1 || ( "${1:-}" != "start" && "${1:-}" != "stop" ) ]]; then
+  echo "Usage: webserver {start|stop}" >&2
+  exit 2
+fi
+
+# Resolve an installed symlink back to this repository.
+script_path="${BASH_SOURCE[0]}"
+while [[ -L "$script_path" ]]; do
+  script_dir="$(cd -P "$(dirname "$script_path")" && pwd)"
+  script_path="$(readlink "$script_path")"
+  [[ "$script_path" = /* ]] || script_path="$script_dir/$script_path"
+done
+project_dir="$(cd -P "$(dirname "$script_path")/.." && pwd)"
+
+if [[ "$1" == "stop" ]]; then
+  exec "$project_dir/scripts/stop-webserver"
+fi
+
+if ! command -v mvn >/dev/null 2>&1; then
+  echo "Maven is required. Install Maven and try again." >&2
+  exit 1
+fi
+
+if ! command -v node >/dev/null 2>&1 || [[ ! -f "$project_dir/frontend/node_modules/vite/bin/vite.js" ]]; then
+  echo "Node.js and frontend dependencies are required. Run npm --prefix frontend install first." >&2
+  exit 1
+fi
+
+# Prefer the project's Java 21 on macOS unless JAVA_HOME was explicitly supplied.
+if [[ -z "${JAVA_HOME:-}" && -x /usr/libexec/java_home ]]; then
+  if java21_home="$(/usr/libexec/java_home -v 21 2>/dev/null)"; then
+    export JAVA_HOME="$java21_home"
+  fi
+fi
+
+# Reuse servers from this checkout rather than launching duplicate instances.
+processes="$(ps -axo pid=,command=)"
+backend_running=0
+frontend_running=0
+while read -r pid command_line; do
+  if [[ "$command_line" == *"$project_dir/backend/target/classes"* ]] \
+      && [[ "$command_line" =~ (^|[[:space:]])com\.profilenexus\.ProfileNexusApplication([[:space:]]|$) ]]; then
+    backend_running=1
+  fi
+  if [[ "$command_line" =~ ^([^[:space:]]*/)?node[[:space:]] ]] \
+      && { [[ "$command_line" == *"$project_dir/frontend/node_modules/vite/bin/vite.js"* ]] \
+        || [[ "$command_line" == *"$project_dir/frontend/node_modules/.bin/vite"* ]]; }; then
+    frontend_running=1
+  fi
+done <<< "$processes"
+
+# Check before launching Maven so a port conflict cannot tear down startup.
+if [[ "$frontend_running" -eq 0 ]] && command -v lsof >/dev/null 2>&1 \
+    && lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "Port 5173 is occupied by another process. Stop it before running webserver start." >&2
+  exit 1
+fi
+
+children=()
+cleanup() {
+  trap - EXIT INT TERM
+  "$project_dir/scripts/stop-webserver" || true
+  for child in "${children[@]}"; do
+    kill -TERM "$child" 2>/dev/null || true
+  done
+  wait || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [[ "$backend_running" -eq 0 ]]; then
+  echo "Starting Spring Boot on port 8080..."
+  mvn -f "$project_dir/backend/pom.xml" spring-boot:run &
+  children+=("$!")
+else
+  echo "Spring Boot is already running for this project."
+fi
+
+if [[ "$frontend_running" -eq 0 ]]; then
+  echo "Starting React at http://localhost:5173..."
+  (cd "$project_dir/frontend" && exec node "$project_dir/frontend/node_modules/vite/bin/vite.js" --port 5173 --strictPort) &
+  children+=("$!")
+else
+  echo "React is already running at http://localhost:5173."
+fi
+
+if [[ "${#children[@]}" -eq 0 ]]; then
+  trap - EXIT INT TERM
+  exit 0
+fi
+
+echo "Press Ctrl+C to stop both servers, or run webserver stop in another terminal."
+while true; do
+  for child in "${children[@]}"; do
+    if ! kill -0 "$child" 2>/dev/null; then
+      result=0
+      wait "$child" || result=$?
+      exit "$result"
+    fi
+  done
+  sleep 1
+done

@@ -17,7 +17,7 @@ function formatDate(isoString) {
   return new Date(isoString).toISOString().slice(0, 10)
 }
 
-export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelete, onCancel }) {
+export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelete, onCancel, canEdit = false }) {
   const isNew = mode === 'new'
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState([])
@@ -51,7 +51,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
     return (
       <div className="detail">
         <div className="empty-state">
-          <p>Select a policy to view or edit its details, or add a new one.</p>
+          <p>Select a policy to view its details.</p>
         </div>
       </div>
     )
@@ -61,7 +61,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
     return (
       <div className="detail">
         <div className="empty-state">
-          <p>Select a policy to view or edit its details, or add a new one.</p>
+          <p>Select a policy to view its details.</p>
         </div>
       </div>
     )
@@ -82,6 +82,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
   }
 
   async function handleSave() {
+    if (!canEdit) return
     const problems = validate()
     if (problems.length > 0) {
       setErrors(problems)
@@ -103,6 +104,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
   }
 
   async function handleDelete() {
+    if (!canEdit) return
     setSaving(true)
     try {
       await onDelete(policy.id)
@@ -115,7 +117,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
   return (
     <div className="detail">
       <div className="detail-head">
-        <p className="eyebrow">{isNew ? 'New policy' : 'Edit policy'}</p>
+        <p className="eyebrow">{isNew ? 'New policy' : canEdit ? 'Edit policy' : 'Policy details'}</p>
         <h2>{isNew ? 'Add a policy' : policy.customerName}</h2>
       </div>
 
@@ -125,6 +127,7 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
         </div>
       )}
 
+      <fieldset className="read-only-fields" disabled={!canEdit || saving}>
       <div className="field">
         <label htmlFor="d-policy-number">Policy number</label>
         <input
@@ -231,14 +234,16 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
         </div>
       )}
 
-      <div className="detail-actions">
+      </fieldset>
+
+      {canEdit && <div className="detail-actions">
         <button className="btn" onClick={onCancel} disabled={saving}>Cancel</button>
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
           {isNew ? 'Create policy' : 'Save changes'}
         </button>
-      </div>
+      </div>}
 
-      {!isNew && (
+      {canEdit && !isNew && (
         <div className="danger-zone">
           <p>Removing a policy takes it out of the active list.</p>
           <button className="btn btn-danger btn-block" onClick={handleDelete} disabled={saving}>

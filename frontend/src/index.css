@@ -155,3 +155,14 @@ tbody tr.selected { background: var(--accent-dim); }
   height: 100%; text-align: center; color: var(--text-3); gap: 6px; padding: 20px;
 }
 .empty-state p { margin: 0; font-size: 13px; }
+
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.auth-card { width: min(100%, 420px); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+.auth-card h1 { margin-top: 0; }
+.auth-card > p { line-height: 1.5; }
+.auth-fields { border: 0; padding: 0; margin: 20px 0 12px; min-width: 0; }
+.auth-card .field input { width: 100%; }
+.auth-card .field p { font-size: 12px; color: var(--text-2); }
+.session-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.read-only-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.read-only-fields:disabled input, .read-only-fields:disabled select { opacity: 1; color: var(--text); cursor: default; }

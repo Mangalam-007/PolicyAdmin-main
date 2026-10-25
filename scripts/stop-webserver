@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_dir="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+if ! processes="$(ps -axo pid=,command=)"; then
+  echo "Unable to inspect running processes. Run webserver stop in your terminal." >&2
+  exit 1
+fi
+
+pids=()
+while read -r pid command_line; do
+  # Match both this checkout's classpath and the exact application main class.
+  # Never stop a process simply because it owns port 8080 or is named java.
+  if [[ "$command_line" =~ ^([^[:space:]]*/)?java[[:space:]] ]] \
+      && [[ "$command_line" == *"$project_dir/backend/target/classes"* ]] \
+      && [[ "$command_line" =~ (^|[[:space:]])com\.profilenexus\.ProfileNexusApplication([[:space:]]|$) ]]; then
+    pids+=("$pid")
+  elif [[ "$command_line" =~ ^([^[:space:]]*/)?node[[:space:]] ]] \
+      && { [[ "$command_line" == *"$project_dir/frontend/node_modules/vite/bin/vite.js"* ]] \
+        || [[ "$command_line" == *"$project_dir/frontend/node_modules/.bin/vite"* ]]; }; then
+    pids+=("$pid")
+  fi
+done <<< "$processes"
+
+if [[ "${#pids[@]}" -eq 0 ]]; then
+  echo "No backend or React server is running for this project."
+  exit 0
+fi
+
+for pid in "${pids[@]}"; do
+  if kill -0 "$pid" 2>/dev/null; then
+    echo "Stopping project server (PID $pid)..."
+    if ! kill -TERM "$pid" 2>/dev/null && kill -0 "$pid" 2>/dev/null; then
+      echo "Unable to stop PID $pid. Check process permissions." >&2
+      exit 1
+    fi
+  fi
+done
+
+# Allow up to 15 seconds for normal JVM shutdown. Do not force-kill it.
+for ((attempt = 0; attempt < 30; attempt++)); do
+  running=0
+  for pid in "${pids[@]}"; do
+    if kill -0 "$pid" 2>/dev/null; then
+      running=1
+    fi
+  done
+  if [[ "$running" -eq 0 ]]; then
+    echo "Backend and React servers stopped."
+    exit 0
+  fi
+  sleep 0.5
+done
+
+echo "Shutdown requested, but a process is still running. Check its logs." >&2
+exit 1

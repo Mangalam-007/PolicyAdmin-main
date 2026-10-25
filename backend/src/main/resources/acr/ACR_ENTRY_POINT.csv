@@ -1,0 +1,8 @@
+acr_entry_id,url_pattern,http_method,description
+/api/policies-GET,/api/policies,GET,List search and sort policies
+/api/policies/*-GET,/api/policies/*,GET,View a policy
+/api/policies-POST,/api/policies,POST,Create a policy
+/api/policies/*-PUT,/api/policies/*,PUT,Update a policy
+/api/policies/*-DELETE,/api/policies/*,DELETE,Delete a policy
+/api/policies/import/preview-POST,/api/policies/import/preview,POST,Preview a policy CSV import
+/api/policies/import/commit-POST,/api/policies/import/commit,POST,Commit a policy CSV import

@@ -2,9 +2,77 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import PolicyList from './components/PolicyList.jsx'
 import PolicyDetail from './components/PolicyDetail.jsx'
 import PolicyImport from './components/PolicyImport.jsx'
+import AuthForm from './components/AuthForm.jsx'
+import { currentUser, logout } from './api/authApi.js'
 import { listPolicies, createPolicy, updatePolicy, deletePolicy } from './api/policyApi.js'
 
 export default function App() {
+  const [user, setUser] = useState(null)
+  const [checking, setChecking] = useState(true)
+  const [authError, setAuthError] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setChecking(true)
+    setAuthError(null)
+    currentUser({ signal: controller.signal })
+      .then((account) => { if (!controller.signal.aborted) setUser(account) })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error.status === 401) setUser(null)
+        else setAuthError(error.message)
+      })
+      .finally(() => { if (!controller.signal.aborted) setChecking(false) })
+    return () => controller.abort()
+  }, [attempt])
+
+  useEffect(() => {
+    function expired() {
+      setUser(null)
+      setNotice('Your session ended. Please sign in again.')
+    }
+    window.addEventListener('session-expired', expired)
+    return () => window.removeEventListener('session-expired', expired)
+  }, [])
+
+  async function signOut() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    setAuthError(null)
+    try {
+      await logout()
+      setUser(null)
+      setNotice('You have signed out.')
+    } catch (error) {
+      if (error.status === 401) setUser(null)
+      else setAuthError(`Unable to sign out. ${error.message}`)
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
+  if (checking) return <main className="auth-page"><p role="status">Checking your session…</p></main>
+  if (!user && authError) return (
+    <main className="auth-page"><section className="auth-card">
+      <h1>Unable to connect</h1><p role="alert">{authError}</p>
+      <button className="btn" onClick={() => setAttempt((value) => value + 1)}>Retry connection</button>
+    </section></main>
+  )
+  if (!user) return <AuthForm notice={notice} onAuthenticated={(account) => {
+    setNotice(null)
+    setAuthError(null)
+    setUser(account)
+  }} />
+
+  return <PolicyWorkspace key={user.username} user={user} onLogout={signOut}
+    loggingOut={loggingOut} authError={authError} />
+}
+
+function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
+  const canEdit = user.authorities?.includes('ROLE_ADMIN') ?? false
   const [policies, setPolicies] = useState([])
   const [selection, setSelection] = useState({ id: null, mode: 'empty' })
   const [listQuery, setListQuery] = useState({})
@@ -122,13 +190,20 @@ export default function App() {
         </div>
       </div>
 
-      <details style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
+      <div className="topbar session-actions">
+        <span>Signed in as <strong>{user.username}</strong> · {canEdit ? 'Administrator' : 'Read-only access'}</span>
+        <button className="btn" onClick={onLogout} disabled={loggingOut}>{loggingOut ? 'Signing out…' : 'Sign out'}</button>
+        {authError && <p role="alert">{authError}</p>}
+      </div>
+
+      {canEdit && <details style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
         <summary>Import policies from CSV</summary>
         <PolicyImport onImported={() => refresh()} />
-      </details>
+      </details>}
 
       <div className="shell">
         <PolicyList
+          canEdit={canEdit}
           policies={policies}
           selectedId={selectedId}
           onSelect={handleSelect}
@@ -143,6 +218,7 @@ export default function App() {
         />
         <PolicyDetail
           key={mode === 'new' ? 'new' : selectedId}
+          canEdit={canEdit}
           mode={mode}
           policy={selectedPolicy}
           onCreate={handleCreate}

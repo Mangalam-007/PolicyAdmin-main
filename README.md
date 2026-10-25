@@ -17,9 +17,13 @@ The frontend talks only to the relative path `/api`; Vite proxies that to the ba
 PolicyAdmin/
 ├── backend/                Spring Boot API (Java 21 / Maven)
 │   └── src/main/java/com/profilenexus/
-│       ├── policy/          entity, repository, service, controller, dto/
-│       ├── common/          shared exceptions + error response shape
-│       └── config/          CORS + startup data seeding
+│       ├── controller/      HTTP API endpoints
+│       ├── service/         business logic, validation, CSV parsing
+│       ├── repository/      database access
+│       ├── entity/          JPA entities and domain enums
+│       ├── dto/             API request, response, and validation data
+│       ├── exception/       exceptions and global error handling
+│       └── config/          security, password encoder, CORS, startup seeding
 ├── frontend/                React + Vite app
 │   └── src/
 │       ├── api/              fetch wrapper for the policies API

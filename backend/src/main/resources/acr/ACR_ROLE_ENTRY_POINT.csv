@@ -1,0 +1,8 @@
+role_id,acr_entry_id
+Policy - View,/api/policies-GET
+Policy - View,/api/policies/*-GET
+Policy - Update,/api/policies-POST
+Policy - Update,/api/policies/*-PUT
+Policy - Update,/api/policies/*-DELETE
+Policy - Update,/api/policies/import/preview-POST
+Policy - Update,/api/policies/import/commit-POST

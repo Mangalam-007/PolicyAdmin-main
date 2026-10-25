@@ -23,7 +23,7 @@ function formatDate(isoString) {
 
 export default function PolicyList({
   policies, selectedId, onSelect, onAddNew, onSearch, onSort, onRetry,
-  sortDirection, isFiltered, loading, loadError
+  sortDirection, isFiltered, loading, loadError, canEdit = false
 }) {
   const [searchField, setSearchField] = useState('policyNumber')
   const [searchValue, setSearchValue] = useState('')
@@ -44,7 +44,7 @@ export default function PolicyList({
     <div className="list-pane">
       <div className="list-head">
         <h1>{isFiltered ? 'Search results' : 'All policies'}</h1>
-        <button className="btn btn-primary" onClick={onAddNew}>+ Add policy</button>
+        {canEdit && <button className="btn btn-primary" onClick={onAddNew}>+ Add policy</button>}
       </div>
 
       <form className="policy-search" onSubmit={handleSubmit} role="search" aria-label="Search policies">

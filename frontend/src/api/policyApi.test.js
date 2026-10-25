@@ -3,7 +3,9 @@ import test from 'node:test'
 import { listPolicies, previewPolicyImport, commitPolicyImport } from './policyApi.js'
 
 function mockPoliciesFetch(t, policies = []) {
-  return t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(policies)))
+  return t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
+    url === '/api/auth/csrf' ? { headerName: 'X-CSRF-TOKEN', token: 'test-token' } : policies
+  )))
 }
 
 test('previewPolicyImport uploads the file under the backend multipart field name', async (t) => {
@@ -14,7 +16,7 @@ test('previewPolicyImport uploads the file under the backend multipart field nam
 
   assert.deepEqual(await previewPolicyImport(file, { signal: controller.signal }), preview)
 
-  const [url, options] = fetch.mock.calls[0].arguments
+  const [url, options] = fetch.mock.calls[1].arguments
   assert.equal(url, '/api/policies/import/preview')
   assert.equal(options.method, 'POST')
   assert.ok(options.body instanceof FormData)
@@ -23,7 +25,8 @@ test('previewPolicyImport uploads the file under the backend multipart field nam
   assert.equal(await options.body.get('file').text(), await file.text())
   assert.equal(options.signal, controller.signal)
   // The browser supplies Content-Type, including the multipart boundary.
-  assert.equal(options.headers, undefined)
+  assert.equal(options.headers['Content-Type'], undefined)
+  assert.equal(options.headers['X-CSRF-TOKEN'], 'test-token')
 })
 
 test('commitPolicyImport sends only the saved import ID as JSON', async (t) => {
@@ -32,10 +35,11 @@ test('commitPolicyImport sends only the saved import ID as JSON', async (t) => {
 
   assert.deepEqual(await commitPolicyImport('preview-id'), result)
 
-  const [url, options] = fetch.mock.calls[0].arguments
+  const [url, options] = fetch.mock.calls[1].arguments
   assert.equal(url, '/api/policies/import/commit')
   assert.equal(options.method, 'POST')
   assert.equal(options.headers['Content-Type'], 'application/json')
+  assert.equal(options.headers['X-CSRF-TOKEN'], 'test-token')
   assert.deepEqual(JSON.parse(options.body), { importId: 'preview-id' })
 })
 

@@ -1,14 +1,13 @@
 package com.profilenexus.config;
 
-import com.profilenexus.policy.Policy;
-import com.profilenexus.policy.PolicyRepository;
-import com.profilenexus.policy.PolicyStatus;
-import com.profilenexus.policy.PolicyType;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
-
+import com.profilenexus.entity.Policy;
+import com.profilenexus.entity.PolicyStatus;
+import com.profilenexus.entity.PolicyType;
+import com.profilenexus.repository.PolicyRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
 
 /**
  * Seeds a handful of policies on startup so the UI has something to show
