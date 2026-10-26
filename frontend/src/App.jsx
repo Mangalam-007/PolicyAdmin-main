@@ -4,7 +4,7 @@ import PolicyDetail from './components/PolicyDetail.jsx'
 import PolicyImport from './components/PolicyImport.jsx'
 import AuthForm from './components/AuthForm.jsx'
 import { currentUser, logout } from './api/authApi.js'
-import { listPolicies, createPolicy, updatePolicy, deletePolicy } from './api/policyApi.js'
+import { listPolicies, listDeletedPolicies, restorePolicy, createPolicy, updatePolicy, deletePolicy } from './api/policyApi.js'
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -73,6 +73,9 @@ export default function App() {
 
 function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
   const canEdit = user.authorities?.includes('ROLE_ADMIN') ?? false
+  const [deletedView, setDeletedView] = useState(false)
+  const [mutating, setMutating] = useState(false)
+  const [message, setMessage] = useState(null)
   const [policies, setPolicies] = useState([])
   const [selection, setSelection] = useState({ id: null, mode: 'empty' })
   const [listQuery, setListQuery] = useState({})
@@ -88,7 +91,8 @@ function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
     setLoading(true)
     setLoadError(null)
     try {
-      const data = await listPolicies(queryRef.current, { signal: request.signal })
+      const load = deletedView ? listDeletedPolicies : listPolicies
+      const data = await load(queryRef.current, { signal: request.signal })
       if (request.signal.aborted) return
       // Keep unchanged records stable so sorting does not reset unsaved detail edits.
       setPolicies((current) => {
@@ -118,7 +122,7 @@ function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
     } finally {
       if (!request.signal.aborted) setLoading(false)
     }
-  }, [])
+  }, [deletedView])
 
   useEffect(() => {
     queryRef.current = listQuery
@@ -158,19 +162,49 @@ function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
   }
 
   async function handleCreate(form) {
-    const created = await createPolicy(form)
-    setSelection({ id: created.id, mode: 'edit' })
-    await refresh({ keepId: created.id })
+    setMutating(true)
+    try {
+      const created = await createPolicy(form)
+      setSelection({ id: created.id, mode: 'edit' })
+      await refresh({ keepId: created.id })
+    } finally { setMutating(false) }
   }
 
   async function handleUpdate(id, form) {
-    await updatePolicy(id, form)
-    await refresh({ keepId: id })
+    setMutating(true)
+    try {
+      await updatePolicy(id, form)
+      await refresh({ keepId: id })
+    } finally { setMutating(false) }
   }
 
   async function handleDelete(id) {
-    await deletePolicy(id)
-    await refresh({ selectFirst: true })
+    setMutating(true)
+    try {
+      await deletePolicy(id)
+      setMessage('Policy deleted. You can recover it from Deleted policies.')
+      await refresh({ selectFirst: true })
+    } finally { setMutating(false) }
+  }
+
+  async function handleRestore(id) {
+    setMutating(true)
+    try {
+      await restorePolicy(id)
+      setMessage('Policy restored. It is available under Active policies.')
+      await refresh({ selectFirst: true })
+    } finally { setMutating(false) }
+  }
+
+  function changeView(deleted) {
+    if (deleted === deletedView || mutating) return
+    requestRef.current?.abort()
+    setPolicies([])
+    setSelection({ id: null, mode: 'empty' })
+    setLoading(true)
+    setLoadError(null)
+    setMessage(null)
+    setDeletedView(deleted)
   }
 
   const { id: selectedId, mode } = selection
@@ -196,14 +230,23 @@ function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
         {authError && <p role="alert">{authError}</p>}
       </div>
 
-      {canEdit && <details style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
+      {canEdit && <nav className="topbar session-actions" aria-label="Policy views">
+        <button className={`btn${!deletedView ? ' btn-primary' : ''}`} aria-pressed={!deletedView} disabled={mutating}
+          onClick={() => changeView(false)}>Active policies</button>
+        <button className={`btn${deletedView ? ' btn-primary' : ''}`} aria-pressed={deletedView} disabled={mutating}
+          onClick={() => changeView(true)}>Deleted policies</button>
+      </nav>}
+      {message && <p role="status" className="topbar">{message}</p>}
+
+      {canEdit && !deletedView && <details style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
         <summary>Import policies from CSV</summary>
         <PolicyImport onImported={() => refresh()} />
       </details>}
 
       <div className="shell">
         <PolicyList
-          canEdit={canEdit}
+          deletedView={deletedView}
+          canEdit={canEdit && !deletedView}
           policies={policies}
           selectedId={selectedId}
           onSelect={handleSelect}
@@ -217,8 +260,9 @@ function PolicyWorkspace({ user, onLogout, loggingOut, authError }) {
           loadError={loadError}
         />
         <PolicyDetail
-          key={mode === 'new' ? 'new' : selectedId}
+          key={`${deletedView}-${mode === 'new' ? 'new' : selectedId}`}
           canEdit={canEdit}
+          onRestore={handleRestore}
           mode={mode}
           policy={selectedPolicy}
           onCreate={handleCreate}

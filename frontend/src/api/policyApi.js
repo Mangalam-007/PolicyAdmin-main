@@ -3,6 +3,14 @@ import { csrfRequest, parseResponse } from './http.js'
 const BASE_URL = '/api/policies'
 
 export async function listPolicies(filters = {}, { signal } = {}) {
+  return fetchPolicyList(BASE_URL, filters, signal)
+}
+
+export async function listDeletedPolicies(filters = {}, { signal } = {}) {
+  return fetchPolicyList(`${BASE_URL}/deleted`, filters, signal)
+}
+
+async function fetchPolicyList(baseUrl, filters, signal) {
   const params = new URLSearchParams()
   for (const field of ['name', 'email', 'policyNumber', 'sort']) {
     const value = filters[field]
@@ -12,7 +20,7 @@ export async function listPolicies(filters = {}, { signal } = {}) {
   }
 
   const query = params.toString()
-  const url = query ? `${BASE_URL}?${query}` : BASE_URL
+  const url = query ? `${baseUrl}?${query}` : baseUrl
   const response = signal ? await fetch(url, { signal }) : await fetch(url)
   return parseResponse(response)
 }
@@ -54,4 +62,8 @@ export async function updatePolicy(id, payload) {
 
 export async function deletePolicy(id) {
   return csrfRequest(`${BASE_URL}/${id}`, { method: 'DELETE' })
+}
+
+export async function restorePolicy(id) {
+  return csrfRequest(`${BASE_URL}/${id}/restore`, { method: 'PUT' })
 }

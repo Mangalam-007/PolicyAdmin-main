@@ -23,7 +23,7 @@ function formatDate(isoString) {
 
 export default function PolicyList({
   policies, selectedId, onSelect, onAddNew, onSearch, onSort, onRetry,
-  sortDirection, isFiltered, loading, loadError, canEdit = false
+  sortDirection, isFiltered, loading, loadError, canEdit = false, deletedView = false
 }) {
   const [searchField, setSearchField] = useState('policyNumber')
   const [searchValue, setSearchValue] = useState('')
@@ -43,7 +43,7 @@ export default function PolicyList({
   return (
     <div className="list-pane">
       <div className="list-head">
-        <h1>{isFiltered ? 'Search results' : 'All policies'}</h1>
+        <h1>{deletedView ? 'Deleted policies' : isFiltered ? 'Search results' : 'All policies'}</h1>
         {canEdit && <button className="btn btn-primary" onClick={onAddNew}>+ Add policy</button>}
       </div>
 
@@ -103,7 +103,7 @@ export default function PolicyList({
               <tr className="list-status">
                 <td colSpan={6}>
                   <p className="empty-hint" role="status">
-                    {loading ? 'Loading policies…' : loadError ? 'Policy list unavailable.' : isFiltered ? 'No policies match your search. Try another value or clear the search.' : 'No policies yet. Add one to get started.'}
+                    {loading ? 'Loading policies…' : loadError ? 'Policy list unavailable.' : isFiltered ? 'No policies match your search. Try another value or clear the search.' : deletedView ? 'No deleted policies.' : 'No policies yet.'}
                   </p>
                 </td>
               </tr>

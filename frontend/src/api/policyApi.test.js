@@ -1,12 +1,45 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { listPolicies, previewPolicyImport, commitPolicyImport } from './policyApi.js'
+import { listPolicies, listDeletedPolicies, restorePolicy, previewPolicyImport, commitPolicyImport } from './policyApi.js'
 
 function mockPoliciesFetch(t, policies = []) {
   return t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
     url === '/api/auth/csrf' ? { headerName: 'X-CSRF-TOKEN', token: 'test-token' } : policies
   )))
 }
+
+test('deleted list forwards search, sorting, and cancellation to its separate endpoint', async (t) => {
+  const policies = [{ id: 7, active: false }]
+  const fetch = mockPoliciesFetch(t, policies)
+  const controller = new AbortController()
+  assert.deepEqual(await listDeletedPolicies({ name: ' Jane ', sort: 'policyNumber,asc' },
+    { signal: controller.signal }), policies)
+  const [url, options] = fetch.mock.calls[0].arguments
+  const parsed = new URL(url, 'http://localhost')
+  assert.equal(parsed.pathname, '/api/policies/deleted')
+  assert.deepEqual([...parsed.searchParams], [['name', 'Jane'], ['sort', 'policyNumber,asc']])
+  assert.equal(options.signal, controller.signal)
+})
+
+test('restore sends a CSRF-protected PUT without a policy body', async (t) => {
+  const policy = { id: 7, active: true }
+  const fetch = mockPoliciesFetch(t, policy)
+  assert.deepEqual(await restorePolicy(7), policy)
+  const [url, options] = fetch.mock.calls[1].arguments
+  assert.equal(url, '/api/policies/7/restore')
+  assert.equal(options.method, 'PUT')
+  assert.equal(options.headers['X-CSRF-TOKEN'], 'test-token')
+  assert.equal(options.body, undefined)
+})
+
+test('restore preserves backend conflict messages for display', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(
+    url === '/api/auth/csrf' ? { headerName: 'X-CSRF-TOKEN', token: 'token' }
+      : { message: 'Another request is modifying this data. Retry the request.' }
+  ), { status: url === '/api/auth/csrf' ? 200 : 409 }))
+  await assert.rejects(restorePolicy(7), (error) => error.status === 409
+    && error.message.includes('Another request'))
+})
 
 test('previewPolicyImport uploads the file under the backend multipart field name', async (t) => {
   const preview = { importId: 'preview-id', canImport: true, rows: [] }

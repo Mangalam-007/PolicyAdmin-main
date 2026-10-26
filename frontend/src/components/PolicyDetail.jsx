@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const EMPTY_FORM = {
   policyNumber: '',
@@ -17,8 +17,11 @@ function formatDate(isoString) {
   return new Date(isoString).toISOString().slice(0, 10)
 }
 
-export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelete, onCancel, canEdit = false }) {
+export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelete, onRestore, onCancel, canEdit = false }) {
   const isNew = mode === 'new'
+  const isDeleted = policy?.active === false
+  const editable = canEdit && !isDeleted
+  const working = useRef(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState([])
   const [saving, setSaving] = useState(false)
@@ -82,13 +85,14 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
   }
 
   async function handleSave() {
-    if (!canEdit) return
+    if (!editable || working.current) return
     const problems = validate()
     if (problems.length > 0) {
       setErrors(problems)
       return
     }
     setErrors([])
+    working.current = true
     setSaving(true)
     try {
       if (isNew) {
@@ -99,17 +103,37 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
     } catch (err) {
       setErrors([err.message])
     } finally {
+      working.current = false
       setSaving(false)
     }
   }
 
   async function handleDelete() {
-    if (!canEdit) return
+    if (!editable || working.current) return
+    working.current = true
+    setErrors([])
     setSaving(true)
     try {
       await onDelete(policy.id)
     } catch (err) {
       setErrors([err.message])
+    } finally {
+      working.current = false
+      setSaving(false)
+    }
+  }
+
+  async function handleRestore() {
+    if (!canEdit || !isDeleted || working.current) return
+    working.current = true
+    setSaving(true)
+    setErrors([])
+    try {
+      await onRestore(policy.id)
+    } catch (err) {
+      setErrors([err.message])
+    } finally {
+      working.current = false
       setSaving(false)
     }
   }
@@ -117,17 +141,24 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
   return (
     <div className="detail">
       <div className="detail-head">
-        <p className="eyebrow">{isNew ? 'New policy' : canEdit ? 'Edit policy' : 'Policy details'}</p>
+        <p className="eyebrow">{isDeleted ? 'Deleted policy' : isNew ? 'New policy' : canEdit ? 'Edit policy' : 'Policy details'}</p>
         <h2>{isNew ? 'Add a policy' : policy.customerName}</h2>
       </div>
 
       {errors.length > 0 && (
-        <div className="form-errors">
+        <div className="form-errors" role="alert">
           {errors.map((message) => <p key={message}>{message}</p>)}
         </div>
       )}
 
-      <fieldset className="read-only-fields" disabled={!canEdit || saving}>
+      {isDeleted && <p>This policy is deleted. Restore it before making changes.</p>}
+      {canEdit && isDeleted && <div className="detail-actions">
+        <button className="btn btn-primary" onClick={handleRestore} disabled={saving}>
+          {saving ? 'Restoring…' : 'Restore policy'}
+        </button>
+      </div>}
+
+      <fieldset className="read-only-fields" disabled={!editable || saving}>
       <div className="field">
         <label htmlFor="d-policy-number">Policy number</label>
         <input
@@ -236,14 +267,14 @@ export default function PolicyDetail({ mode, policy, onCreate, onUpdate, onDelet
 
       </fieldset>
 
-      {canEdit && <div className="detail-actions">
+      {editable && <div className="detail-actions">
         <button className="btn" onClick={onCancel} disabled={saving}>Cancel</button>
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
           {isNew ? 'Create policy' : 'Save changes'}
         </button>
       </div>}
 
-      {canEdit && !isNew && (
+      {editable && !isNew && (
         <div className="danger-zone">
           <p>Removing a policy takes it out of the active list.</p>
           <button className="btn btn-danger btn-block" onClick={handleDelete} disabled={saving}>

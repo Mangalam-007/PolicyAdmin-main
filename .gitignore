@@ -1,3 +1,4 @@
 .DS_Store
 *.log
 /assignment/
+/config/local-accounts.properties

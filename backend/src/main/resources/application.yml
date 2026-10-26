@@ -2,6 +2,8 @@ server:
   port: 8080
 
 spring:
+  config:
+    import: optional:file:./config/local-accounts.properties,optional:file:../config/local-accounts.properties
   application:
     name: policyadmin-backend
 
