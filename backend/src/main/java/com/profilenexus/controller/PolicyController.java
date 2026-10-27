@@ -1,8 +1,10 @@
 package com.profilenexus.controller;
 
 import com.profilenexus.dto.PolicyRequest;
+import com.profilenexus.dto.PolicyHistoryResponse;
 import com.profilenexus.dto.PolicyResponse;
 import com.profilenexus.service.PolicyImportService;
+import com.profilenexus.service.PolicyHistoryService;
 import com.profilenexus.service.PolicyService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -35,10 +37,13 @@ public class PolicyController {
 
     private final PolicyService policyService;
     private final PolicyImportService policyImportService;
+    private final PolicyHistoryService policyHistoryService;
 
-    public PolicyController(PolicyService policyService, PolicyImportService policyImportService) {
+    public PolicyController(PolicyService policyService, PolicyImportService policyImportService,
+                            PolicyHistoryService policyHistoryService) {
         this.policyService = policyService;
         this.policyImportService = policyImportService;
+        this.policyHistoryService = policyHistoryService;
     }
 
     @PostMapping(value = "/import/preview", consumes = "multipart/form-data")
@@ -80,6 +85,11 @@ public class PolicyController {
     @PutMapping("/{id}/restore")
     public PolicyResponse restore(@PathVariable Long id) {
         return policyService.restore(id);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<PolicyHistoryResponse> history(@PathVariable Long id) {
+        return policyHistoryService.history(id);
     }
 
     @GetMapping("/{id}")

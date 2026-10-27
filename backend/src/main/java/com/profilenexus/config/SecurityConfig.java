@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/policies/{id}/history")
+                            .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/policies/deleted", "/api/policies/deleted/**")
                             .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/policies", "/api/policies/**")

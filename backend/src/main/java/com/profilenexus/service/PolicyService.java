@@ -3,6 +3,7 @@ package com.profilenexus.service;
 import com.profilenexus.dto.PolicyRequest;
 import com.profilenexus.dto.PolicyResponse;
 import com.profilenexus.entity.Policy;
+import com.profilenexus.entity.PolicyAuditEvent;
 import com.profilenexus.exception.DuplicatePolicyNumberException;
 import com.profilenexus.exception.InvalidPolicySortException;
 import com.profilenexus.exception.PolicyDeletedException;
@@ -18,9 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class PolicyService {
 
     private final PolicyRepository policyRepository;
+    private final PolicyHistoryService historyService;
 
-    public PolicyService(PolicyRepository policyRepository) {
+    public PolicyService(PolicyRepository policyRepository, PolicyHistoryService historyService) {
         this.policyRepository = policyRepository;
+        this.historyService = historyService;
     }
 
     @Transactional(readOnly = true)
@@ -97,7 +100,9 @@ public class PolicyService {
                 request.getEffectiveDate(),
                 request.getRenewalDate()
         );
-        return PolicyResponse.from(policyRepository.save(policy));
+        Policy saved = policyRepository.save(policy);
+        historyService.record(saved, PolicyAuditEvent.CREATE, null);
+        return PolicyResponse.from(saved);
     }
 
     public PolicyResponse update(Long id, PolicyRequest request) {
@@ -112,6 +117,7 @@ public class PolicyService {
                     throw new DuplicatePolicyNumberException("A policy with policy number " + request.getPolicyNumber() + " already exists");
                 });
 
+        String beforeJson = historyService.snapshot(policy);
         policy.setPolicyNumber(request.getPolicyNumber());
         policy.setCustomerName(request.getCustomerName());
         policy.setEmail(request.getEmail());
@@ -121,17 +127,27 @@ public class PolicyService {
         policy.setStatus(request.getStatus());
         policy.setEffectiveDate(request.getEffectiveDate());
         policy.setRenewalDate(request.getRenewalDate());
+        historyService.record(policy, PolicyAuditEvent.UPDATE, beforeJson);
         return PolicyResponse.from(policy);
     }
 
     public void delete(Long id) {
         Policy policy = findOrThrow(id);
+        if (!policy.isActive()) {
+            return;
+        }
+        String beforeJson = historyService.snapshot(policy);
         policy.softDelete();
+        historyService.record(policy, PolicyAuditEvent.SOFT_DELETE, beforeJson);
     }
 
     public PolicyResponse restore(Long id) {
         Policy policy = findOrThrow(id);
-        policy.restore();
+        if (!policy.isActive()) {
+            String beforeJson = historyService.snapshot(policy);
+            policy.restore();
+            historyService.record(policy, PolicyAuditEvent.RESTORE, beforeJson);
+        }
         return PolicyResponse.from(policy);
     }
 
