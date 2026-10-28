@@ -1,0 +1,17 @@
+.git
+.idea
+.vscode
+.codex
+.agents
+.aws
+**/.DS_Store
+**/node_modules
+**/dist
+**/target
+**/*.log
+**/.env
+**/.env.*
+config/
+**/local-accounts.properties
+**/*.pem
+**/*.key

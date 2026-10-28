@@ -11,6 +11,10 @@ An insurance policy administration console used as the interview baseline for AI
 
 The frontend talks only to the relative path `/api`; Vite proxies that to the backend at `localhost:8080`, so nothing in the frontend needs to know the backend's host or port.
 
+For a single Docker image serving both the React UI and API on Render, see
+[the demo deployment guide](docs/render-deployment.md). This demo uses in-memory
+H2, so all application data resets when the server restarts.
+
 ## Project structure
 
 ```
