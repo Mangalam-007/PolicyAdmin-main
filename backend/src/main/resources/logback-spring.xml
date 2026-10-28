@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <charset>UTF-8</charset>
+            <!-- Every variable field is restricted to JSON-safe characters. Never include
+                 messages, arguments, full MDC, or exception text: they may contain secrets.
+                 %nopex also prevents PatternLayout from automatically appending stack traces. -->
+            <!-- Missing/invalid numeric fields become JSON null rather than malformed JSON. -->
+            <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX,UTC}","level":"%level","logger":"%replace(%logger){'[^a-zA-Z0-9_.$]','_'}","thread":"%replace(%thread){'[^a-zA-Z0-9_.-]','_'}","requestId":"%replace(%X{requestId}){'[^a-fA-F0-9-]',''}","event":"%replace(%X{event}){'[^a-z_]',''}","method":"%replace(%X{method}){'[^A-Z]',''}","route":"%replace(%X{route}){'[^a-zA-Z0-9_/{\}.-]','_'}","status":%replace(%X{status}){'^(?![0-9]{3}$).*$','null'},"durationMs":%replace(%X{durationMs}){'^(?![0-9]+$).*$','null'}}%nopex%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="JSON_CONSOLE"/>
+    </root>
+</configuration>
