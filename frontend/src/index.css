@@ -166,3 +166,10 @@ tbody tr.selected { background: var(--accent-dim); }
 .session-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .read-only-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .read-only-fields:disabled input, .read-only-fields:disabled select { opacity: 1; color: var(--text); cursor: default; }
+
+.demo-access { margin-top: 20px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.demo-access h2 { margin: 0; font-size: 18px; }
+.demo-access p { font-size: 13px; line-height: 1.6; }
+.demo-account { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.demo-account code { overflow-wrap: anywhere; }
+.demo-access .demo-note { margin-bottom: 0; color: var(--text-2); }

@@ -73,8 +73,12 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [[ "$backend_running" -eq 0 ]]; then
-  echo "Starting Spring Boot on port 8080..."
-  mvn -f "$project_dir/backend/pom.xml" spring-boot:run &
+  echo "Starting Spring Boot demo on port 8080..."
+  # Local HTTP needs non-secure cookies and the Vite origin. Render retains
+  # the demo profile's HTTPS cookie defaults.
+  mvn -f "$project_dir/backend/pom.xml" spring-boot:run \
+    -Dspring-boot.run.profiles=demo \
+    "-Dspring-boot.run.arguments=--server.servlet.session.cookie.secure=false --app.cors.allowed-origins=http://localhost:5173" &
   children+=("$!")
 else
   echo "Spring Boot is already running for this project."

@@ -15,3 +15,7 @@ config/
 **/local-accounts.properties
 **/*.pem
 **/*.key
+
+# Local resume exports and scratch files are not deployment inputs.
+output/
+tmp/

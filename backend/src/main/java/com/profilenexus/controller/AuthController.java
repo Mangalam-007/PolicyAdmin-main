@@ -1,9 +1,11 @@
 package com.profilenexus.controller;
 
+import com.profilenexus.config.DemoAccounts;
 import com.profilenexus.dto.RegistrationRequest;
 import com.profilenexus.service.RegistrationService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +23,17 @@ public class AuthController {
 
     private final RegistrationService registrationService;
 
-    public AuthController(RegistrationService registrationService) {
+    private final Optional<DemoAccounts> demoAccounts;
+
+    public AuthController(RegistrationService registrationService, Optional<DemoAccounts> demoAccounts) {
+        this.demoAccounts = demoAccounts;
         this.registrationService = registrationService;
+    }
+
+    @GetMapping("/demo-accounts")
+    public ResponseEntity<List<DemoAccounts.DemoAccount>> demoAccounts() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(demoAccounts.map(DemoAccounts::accounts).orElseGet(List::of));
     }
 
     @PostMapping("/register")

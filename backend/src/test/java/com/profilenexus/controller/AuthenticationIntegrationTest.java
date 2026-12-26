@@ -81,6 +81,14 @@ class AuthenticationIntegrationTest {
     }
 
     @Test
+    void publicDemoAccountsAreAbsentOutsideDemoProfile() throws Exception {
+        mvc.perform(get("/api/auth/demo-accounts")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        assertThat(users.findByUsername("demo-admin")).isEmpty();
+        assertThat(users.findByUsername("demo-viewer")).isEmpty();
+    }
+
+    @Test
     void anonymousProtectedRequestsReturnJson401() throws Exception {
         mvc.perform(get("/api/policies")).andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))

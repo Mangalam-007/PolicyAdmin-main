@@ -15,6 +15,22 @@ For a single Docker image serving both the React UI and API on Render, see
 [the demo deployment guide](docs/render-deployment.md). This demo uses in-memory
 H2, so all application data resets when the server restarts.
 
+## Live demo & demo accounts
+
+Open [PolicyFlow Live Demo](https://policyflow-demo.onrender.com). The sign-in page displays
+these shared accounts and buttons to fill either role:
+
+| Role | Username | Password | Access |
+| --- | --- | --- | --- |
+| Admin | `demo-admin` | `PolicyFlowAdmin!2026` | Create, edit, import, delete, restore, and view history |
+| Viewer | `demo-viewer` | `PolicyFlowViewer!2026` | Read-only policy access |
+
+**Public demo accounts:** this disposable environment contains synthetic data only.
+Changes reset when the service restarts. These credentials are intentionally public
+and available only with the `demo` profile. Never use personal or confidential data.
+
+For local demo access, run `webserver start` and open `http://localhost:5173`.
+
 ## Project structure
 
 ```

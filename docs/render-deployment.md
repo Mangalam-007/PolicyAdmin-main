@@ -8,13 +8,15 @@ whenever the process restarts. Use synthetic demo data only.
 
 1. Push this repository to GitHub, excluding local credentials.
 2. In Render, create a **Blueprint**, select the repository, and use `render.yaml`.
-3. When prompted, set `APP_ADMIN_PASSWORD_HASH` to a `{bcrypt}`-prefixed hash
-   produced by the project's `PasswordEncoder`. Your existing local
-   `config/local-accounts.properties` contains such a hash; copy only its value
-   into Render's secret environment field. Do not upload that file or commit the hash.
-   Prefer a different password for the public demo than your local testing password.
-4. Deploy and open the service's generated HTTPS URL. Sign in as `admin` using
-   the password corresponding to that hash. Public registration creates VIEWER accounts.
+3. Deploy and open the service's generated HTTPS URL. The sign-in page displays
+   shared demo credentials and buttons to fill either role:
+   - Admin: `demo-admin` / `PolicyFlowAdmin!2026` (full access).
+   - Viewer: `demo-viewer` / `PolicyFlowViewer!2026` (read-only access).
+
+These public accounts are created only with the `demo` Spring profile. No private
+admin hash is required. Existing Render services can remove `APP_ADMIN_USERNAME`
+and `APP_ADMIN_PASSWORD_HASH`; the shared demo accounts use separate usernames.
+Redeploy the updated code to show the credentials on the resume's existing link.
 
 Alternatively, create a **Web Service**, choose the **Docker** runtime, use the
 repository root as its build context, and set the environment variables from
@@ -31,10 +33,8 @@ docker build -t policyflow-demo .
 docker run --rm -p 8080:8080 -e SESSION_COOKIE_SECURE=false policyflow-demo
 ```
 
-Open `http://localhost:8080`. This command does not bootstrap an administrator;
-registration can still create viewer accounts. To bootstrap admin locally, pass
-`APP_ADMIN_USERNAME` and `APP_ADMIN_PASSWORD_HASH` via a private Docker env file
-outside the build context. Keep hashes literal, without shell expansion of `$`.
+Open `http://localhost:8080` and select either demo role on the sign-in page.
+The image enables the `demo` profile and creates both shared accounts automatically.
 
 `SESSION_COOKIE_SECURE=false` is only for local HTTP. Leave it true on Render HTTPS.
 React uses `/api` on the same origin; the Vite development server is not used.
@@ -67,3 +67,11 @@ a shared persistent database, migrations, and an appropriate session-storage str
 References: [Docker on Render](https://render.com/docs/docker),
 [Blueprint configuration](https://render.com/docs/blueprint-spec),
 [free-service limits](https://render.com/docs/free).
+
+## Local development with demo logins
+
+Run `webserver start` to launch the API with the demo profile and the React
+frontend at `http://localhost:5173`. The launcher configures cookies for local
+HTTP and allows the Vite origin. Both demo accounts above are available on the
+sign-in page. After changing launcher configuration, run `webserver stop` and
+then `webserver start` so the backend uses the updated settings.

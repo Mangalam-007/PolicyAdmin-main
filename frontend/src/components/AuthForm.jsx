@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { login, register } from '../api/authApi.js'
 
 export default function AuthForm({ onAuthenticated, notice }) {
@@ -8,7 +8,24 @@ export default function AuthForm({ onAuthenticated, notice }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
+  const [demoAccounts, setDemoAccounts] = useState([])
   const working = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/auth/demo-accounts', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setDemoAccounts)
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  function fillDemo(account) {
+    setUsername(account.username)
+    setPassword(account.password)
+    setError(null)
+    setMessage(`${account.role === 'ADMIN' ? 'Admin' : 'Viewer'} demo selected. Click Sign in to continue.`)
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -53,6 +70,24 @@ export default function AuthForm({ onAuthenticated, notice }) {
         {notice && <p role="status">{notice}</p>}
         {message && <p role="status">{message}</p>}
         {error && <p className="form-errors" role="alert">{error}</p>}
+        {!creating && demoAccounts.length > 0 && (
+          <aside className="demo-access" aria-labelledby="demo-title">
+            <h2 id="demo-title">Explore the live demo</h2>
+            <p>Visiting from my resume? Choose a role to try PolicyFlow.</p>
+            {demoAccounts.map((account) => (
+              <div className="demo-account" key={account.username}>
+                <strong>{account.role === 'ADMIN' ? 'Admin · Full access' : 'Viewer · Read-only access'}</strong>
+                <p>Username: <code>{account.username}</code><br />
+                  Password: <code>{account.password}</code></p>
+                <button className="btn btn-block" type="button" disabled={busy}
+                  onClick={() => fillDemo(account)}>
+                  Use {account.role === 'ADMIN' ? 'admin' : 'viewer'} demo
+                </button>
+              </div>
+            ))}
+            <p className="demo-note">Shared public demo. Use sample data only. Changes reset when the service restarts.</p>
+          </aside>
+        )}
         <form onSubmit={submit}>
           <fieldset disabled={busy} className="auth-fields">
             <div className="field">
